@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multi-User Blogging Platform</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:Arial,sans-serif;background:#f4f4f4;color:#333;}
+header,footer{background:#333;color:#fff;text-align:center;padding:15px;}
+nav ul{list-style:none;display:flex;justify-content:center;flex-wrap:wrap;}
+nav ul li{margin:5px 15px;}
+nav ul li a{color:#fff;text-decoration:none;font-weight:bold;}
+nav ul li a:hover{text-decoration:underline;}
+.container{width:95%;max-width:1200px;margin:20px auto;}
+.section{background:#fff;padding:20px;border-radius:5px;margin-bottom:20px;}
+#toolbar{display:flex;flex-wrap:wrap;margin-bottom:10px;gap:5px;background:#e2e2e2;padding:5px;border-radius:5px;}
+#toolbar button,#toolbar select,#toolbar input[type=color]{padding:5px 8px;border:none;border-radius:3px;cursor:pointer;background:#007BFF;color:#fff;}
+#toolbar button:hover,#toolbar select:hover,#toolbar input[type=color]:hover{background:#0056b3;}
+#editor{width:100%;min-height:400px;border:1px solid #ccc;padding:10px;border-radius:5px;margin-bottom:10px;overflow:auto;}
+#postsContainer .post{margin-bottom:20px;padding:10px;border:1px solid #ccc;border-radius:5px;background:#fafafa;}
+#postsContainer .post img,#postsContainer .post iframe,#postsContainer .post table{max-width:100%;margin-top:10px;border-radius:5px;}
+.saveBtn{background:green;color:#fff;padding:10px 20px;border:none;border-radius:5px;cursor:pointer;}
+.saveBtn:hover{background:darkgreen;}
+#loginSection, #signupSection{margin-bottom:20px;}
+input, button{padding:8px;margin:5px 0;border-radius:5px;border:1px solid #ccc;}
+@media(max-width:600px){#toolbar{flex-direction:column;}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Professional Multi-User Blogging Platform</h1>
+<p>Signup / Login to Start Blogging</p>
+</header>
+
+<div class="container">
+
+<!-- Signup Section -->
+<section class="section" id="signupSection">
+<h2>Signup</h2>
+<input type="text" id="signupUsername" placeholder="Username">
+<input type="password" id="signupPassword" placeholder="Password">
+<button onclick="signup()">Signup</button>
+</section>
+
+<!-- Login Section -->
+<section class="section" id="loginSection">
+<h2>Login</h2>
+<input type="text" id="loginUsername" placeholder="Username">
+<input type="password" id="loginPassword" placeholder="Password">
+<button onclick="login()">Login</button>
+</section>
+
+<!-- Editor Section -->
+<section class="section" id="editorSection" style="display:none;">
+<h2>Write Your Blog</h2>
+<input type="text" id="postTitle" placeholder="Post Title" style="width:100%;padding:10px;margin-bottom:10px;">
+<div id="toolbar">
+<button onclick="format('bold')"><b>B</b></button>
+<button onclick="format('italic')"><i>I</i></button>
+<button onclick="format('underline')"><u>U</u></button>
+<button onclick="format('strikeThrough')"><s>S</s></button>
+<button onclick="format('insertUnorderedList')">• List</button>
+<button onclick="format('insertOrderedList')">1. List</button>
+<select onchange="format('fontSize', this.value)">
+<option value="">Font Size</option>
+<option value="2">Small</option>
+<option value="3">Normal</option>
+<option value="4">Large</option>
+<option value="5">XL</option>
+</select>
+<input type="color" onchange="format('foreColor', this.value)">
+<input type="color" onchange="format('hiliteColor', this.value)" title="Highlight">
+<button onclick="format('justifyLeft')">Left</button>
+<button onclick="format('justifyCenter')">Center</button>
+<button onclick="format('justifyRight')">Right</button>
+<button onclick="format('justifyFull')">Justify</button>
+<button onclick="format('createLink', prompt('Enter URL','https://'))">Link</button>
+<button onclick="insertEmoji()">😀</button>
+<button onclick="insertImageURL()">Image URL</button>
+<input type="file" id="fileInput" accept="image/*" onchange="insertImageFile(event)">
+<button onclick="insertTable()">Table</button>
+<button onclick="insertVideo()">Video</button>
+<button onclick="insertCode()">Code Block</button>
+<button onclick="format('undo')">Undo</button>
+<button onclick="format('redo')">Redo</button>
+</div>
+
+<div id="editor" contenteditable="true" ondrop="dropImage(event)" ondragover="allowDrop(event)" placeholder="Type your content here..."></div>
+<button class="saveBtn" onclick="savePost()">Save Post</button>
+<button onclick="logout()" style="background:red;">Logout</button>
+</section>
+
+<section class="section" id="previewSection" style="display:none;">
+<h2>Your Posts</h2>
+<div id="postsContainer"></div>
+</section>
+
+</div>
+
+<footer>
+<p>&copy; 2025 Multi-User Blogging Platform</p>
+</footer>
+
+<script>
+let users = JSON.parse(localStorage.getItem('users')) || [];
+let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+let posts = JSON.parse(localStorage.getItem('posts')) || [];
+
+function signup(){
+    const u=document.getElementById('signupUsername').value;
+    const p=document.getElementById('signupPassword').value;
+    if(!u||!p){alert('Enter Username & Password');return;}
+    if(users.some(x=>x.username===u)){alert('Username exists');return;}
+    users.push({username:u,password:p});
+    localStorage.setItem('users',JSON.stringify(users));
+    alert('Signup successful! Please login.');
+}
+
+function login(){
+    const u=document.getElementById('loginUsername').value;
+    const p=document.getElementById('loginPassword').value;
+    const user=users.find(x=>x.username===u && x.password===p);
+    if(user){currentUser=user;localStorage.setItem('currentUser',JSON.stringify(user));alert('Login successful');showEditor();renderPosts();}
+    else alert('Invalid credentials');
+}
+
+function logout(){
+    currentUser=null;
+    localStorage.removeItem('currentUser');
+    document.getElementById('editorSection').style.display='none';
+    document.getElementById('previewSection').style.display='none';
+    document.getElementById('loginSection').style.display='block';
+    document.getElementById('signupSection').style.display='block';
+}
+
+function showEditor(){
+    document.getElementById('loginSection').style.display='none';
+    document.getElementById('signupSection').style.display='none';
+    document.getElementById('editorSection').style.display='block';
+    document.getElementById('previewSection').style.display='block';
+}
+
+// Toolbar functions
+function format(cmd,value=null){document.execCommand(cmd,false,value);}
+function insertEmoji(){let e=prompt('Enter Emoji:','😀');if(e)format('insertHTML',e);}
+function insertImageURL(){let url=prompt('Image URL:');if(url)format('insertImage',url);}
+function insertImageFile(e){const file=e.target.files[0];if(file){const reader=new FileReader();reader.onload=function(ev){format('insertImage',ev.target.result);};reader.readAsDataURL(file);}}
+function allowDrop(e){e.preventDefault();}
+function dropImage(e){e.preventDefault();const files=e.dataTransfer.files;if(files.length>0){const reader=new FileReader();reader.onload=function(ev){format('insertImage',ev.target.result);};reader.readAsDataURL(files[0]);}}
+function insertTable(){let r=prompt('Rows?',2);let c=prompt('Columns?',2);let table='<table border="1" style="border-collapse:collapse;">';for(let i=0;i<r;i++){table+='<tr>';for(let j=0;j<c;j++){table+='<td>Cell</td>';}table+='</tr>';}table+='</table>';format('insertHTML',table);}
+function insertVideo(){let url=prompt('YouTube URL');if(url){let embed=url.replace("watch?v=","embed/");format('insertHTML','<iframe width="560" height="315" src="'+embed+'" frameborder="0" allowfullscreen></iframe>');}}
+function insertCode(){let code=prompt('Enter Code');if(code){format('insertHTML','<pre style="background:#eee;padding:5px;">'+code+'</pre>');}}
+
+// Save Post
+function savePost(){
+    const title=document.getElementById('postTitle').value;
+    const content=document.getElementById('editor').innerHTML;
+    if(!title||!content){alert('Title & Content required');return;}
+    posts.push({username:currentUser.username,title,content});
+    localStorage.setItem('posts',JSON.stringify(posts));
+    document.getElementById('postTitle').value='';
+    document.getElementById('editor').innerHTML='';
+    document.getElementById('fileInput').value='';
+    renderPosts();
+}
+
+// Render posts of current user
+function renderPosts(){
+    const container=document.getElementById('postsContainer');
+    container.innerHTML='';
+    const userPosts=posts.filter(p=>p.username===currentUser.username);
+    userPosts.forEach((p,i)=>{
+        const div=document.createElement('div');
+        div.className='post';
+        div.innerHTML=`<h3>${p.title}</h3><div>${p.content}</div>
+        <button onclick="editPost(${i})">Edit</button>
+        <button onclick="deletePost(${i})">Delete</button>`;
+        container.appendChild(div);
+    });
+}
+
+function deletePost(i){
+    const userPosts=posts.filter(p=>p.username===currentUser.username);
+    const actualIndex=posts.indexOf(userPosts[i]);
+    if(confirm('Delete this post?')){posts.splice(actualIndex,1);localStorage.setItem('posts',JSON.stringify(posts));renderPosts();}
+}
+
+function editPost(i){
+    const userPosts=posts.filter(p=>p.username===currentUser.username);
+    const post=userPosts[i];
+    const actualIndex=posts.indexOf(post);
+    document.getElementById('postTitle').value=post.title;
+    document.getElementById('editor').innerHTML=post.content;
+    posts.splice(actualIndex,1);
+    localStorage.setItem('posts',JSON.stringify(posts));
+    window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// Auto-login if already logged in
+if(currentUser){showEditor();renderPosts();}
+</script>
+
+</body>
+</html>
